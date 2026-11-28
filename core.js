@@ -239,8 +239,7 @@ const bandText = e => { const p = bandParts(e); return [p.title, p.time, p.who].
 /* ===== 月の全部屋（操作用の「月」と掲示で共通） ===== */
 const legend = () => `<span class="mleg">${activeTeachers().map(t => `<span style="${tcStyle(t)}">${esc(t.name)}</span>`).join('')}</span>`;
 // 週（日曜の日付）の並びを、日ごとの枠で描く。dim(d) が真の日は薄くする
-// noNow：現在時刻の線を引かない（掲示）
-function monthGrid(weeks, dim, fold, style, key, noNow) {
+function monthGrid(weeks, dim, fold, style, key) {
   const R = ROOMS.length;
   // 2列：1日を9〜15時と15〜21時に分けて横に並べ、縦の長さを半分にする
   const C = fold ? 2 * R : R, NS = fold ? NSLOT / 2 : NSLOT;
@@ -265,14 +264,14 @@ function monthGrid(weeks, dim, fold, style, key, noNow) {
       if (typeof x === 'string') { h += gutter(x); return; }
       const d = addDays(ws, x);
       // 目盛りのすぐ右の日は、目盛りと一続きに見せるため左の線を引かない
-      h += monthDay(d, R, dim(d), fold, k > 0 && typeof seq[k - 1] === 'string', noNow);
+      h += monthDay(d, R, dim(d), fold, k > 0 && typeof seq[k - 1] === 'string');
     });
     h += `</div>`;
   }
   return h + `</div>`;
 }
 // 前後の月の日も、薄くして予定を出す
-function monthDay(d, R, out, fold, noLine, noNow) {
+function monthDay(d, R, out, fold, noLine) {
   const C = fold ? 2 * R : R, NS = fold ? NSLOT / 2 : NSLOT, MID = DAY_START + NS * SLOT;
   const list = (byDate.get(d) || []).filter(e => e.status !== 'cancel');
   const ex = list.filter(e => e.allDay || !(e.rooms && e.rooms.length)).sort((a, b) => a.start - b.start).map(bandText);
@@ -281,7 +280,7 @@ function monthDay(d, R, out, fold, noLine, noNow) {
   h += `<div class="mhd" style="grid-column:1/-1" data-act="gotoDay" data-d="${d}" title="${esc(ex.join(' / '))}"><b>${out ? pd(d).getMonth() + 1 + '/' : ''}${pd(d).getDate()}</b>${WD[dow(d)]}<span class="ex">${esc(ex.join(' / '))}</span></div>`;
   h += `<div class="mbody" style="grid-column:1/-1;grid-row:2/-1;background-size:calc(100% / ${C}) 100%,100% calc(var(--mrow) * 2)"></div>`;
   if (fold) h += `<div class="mhalf" style="grid-column:${R + 1}/-1;grid-row:2/-1"></div>`;
-  if (d === today() && !noNow) {
+  if (d === today()) {
     const n = new Date(), m = n.getHours() * 60 + n.getMinutes();
     if (m >= DAY_START && m < DAY_END) {
       const right = fold && m >= MID, base = right ? MID : DAY_START, s = Math.floor((m - base) / SLOT);
