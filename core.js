@@ -348,6 +348,8 @@ function nowLine(d, col, row0 = 2) {
   const s = Math.floor((m - DAY_START) / SLOT), f = ((m - DAY_START) % SLOT) / SLOT;
   return `<div class="now" style="grid-column:${col};grid-row:${s + row0};top:calc(var(--rh, var(--rowh)) * ${f.toFixed(3)})"></div>`;
 }
+// 週の表で今日の列を囲む枠（月の表示の今日と同じく）。row0 は帯の行で、そこから下を囲む（見出しは上に貼り付くので含めない）
+const todayBox = (col, row0) => `<div class="tbox" style="grid-column:${col};grid-row:${row0}/-1"></div>`;
 // forTeacher：その先生の週を見るとき。2行目に部屋と、一緒に入る先生（伴奏・メイン）を出す
 function evBlock(e, style, hl, forTeacher) {
   const cls = ['ev', 't-' + e.type];
@@ -416,7 +418,7 @@ function weekAllGrid(ws, days) {
         }
       }
     }
-    if (d === today()) h += nowLine(d, `${c0}/span ${R}`, ROW0);
+    if (d === today()) h += todayBox(`${c0}/span ${R}`, 3) + nowLine(d, `${c0}/span ${R}`, ROW0);
   });
   return h + '</div></div>';
 }

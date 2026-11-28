@@ -82,8 +82,10 @@
 .gh{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);border-left:1px solid var(--line2);
   display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;grid-row:1}
 .gh.corner{left:0;z-index:7;grid-column:1;border-left:0}
-.gh.today{color:var(--accent)}
 .gh.red{color:#c0392b}
+/* 週の今日：見出しの日付を塗り、列を枠で囲む（月の表示の今日と同じ見せ方） */
+.gh.today{background:var(--accent);color:#fff}
+.tbox{z-index:3;pointer-events:none;box-shadow:inset 0 0 0 2px var(--accent)}
 .gh .hn{font-size:10px;font-weight:400;margin-left:4px}
 .gh small{font-weight:400;color:var(--sub);margin-left:3px}
 .gh.click{cursor:pointer}

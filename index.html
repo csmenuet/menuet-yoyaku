@@ -411,7 +411,7 @@ function renderWeek() {
       if (s1 <= s0) continue;
       h += evBlock(e, `grid-column:${i + 2};grid-row:${(s0 - DAY_START) / SLOT + 3}/span ${(s1 - s0) / SLOT}`, '', isRoom ? '' : f);
     }
-    if (d === today()) h += nowLine(d, String(i + 2), 3);
+    if (d === today()) h += todayBox(String(i + 2), 2) + nowLine(d, String(i + 2), 3);
   });
   return h + '</div></div>';
 }
