@@ -217,7 +217,9 @@ const evTime = e => e.allDay ? '終日' : `${hm(e.start)}–${hm(e.start + e.len
 const tcStyle = t => `--c:${t.bg};--cf:${t.fg};--cb:${t.bar};`;
 function teacherStyle(e) {
   if (e.type === 'spractice') return '--c:var(--ev-spr);--cf:var(--ev-spr-f);';
-  if (!['lesson', 'group', 'trial', 'practice'].includes(e.type)) return '';
+  // 先生練習は生徒の予定ではないので、先生の色にせず、目立たない決まった色にする
+  if (e.type === 'practice') return '--c:var(--ev-prac);--cf:var(--ev-prac-f);--cb:var(--ev-prac-b);';
+  if (!['lesson', 'group', 'trial'].includes(e.type)) return '';
   const t = TMAP.get(tOf(e)[0]);
   return t ? tcStyle(t) : '';
 }
@@ -230,8 +232,9 @@ function shortTitle(e) {
 }
 
 // 上の帯（終日の予定・部屋のない予定）に出す文字。名前（グループ名・行事名・場所など）→ 時間 → 担当の先生の順に並べる
+// 教室外のグループは、帯にあることで教室外とわかるので「教室外」とは書かず、場所だけ添える（ほかの情報を多く出すため）
 function bandParts(e) {
-  const title = e.type === 'absent' ? '不在' : e.type === 'out' ? e.place || '教室外' : evTitle(e) + (isOutside(e) ? ' ' + whereText(e) : '');
+  const title = e.type === 'absent' ? '不在' : e.type === 'out' ? e.place || '教室外' : evTitle(e) + (isOutside(e) && e.place ? ' ' + e.place : '');
   return { title, time: e.allDay ? '終日' : `${hm(e.start)}–${hm(e.start + e.len)}`, who: hideWho(e) ? '' : tOf(e).map(tName).join('・') };
 }
 const bandText = e => { const p = bandParts(e); return [p.title, p.time, p.who].filter(Boolean).join(' '); };

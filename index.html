@@ -535,7 +535,7 @@ function listItem(e, withDate, forStudent, forTeacher) {
   let st = '';
   if (e.status === 'cancel') st = e.makeup === 'pending' ? '<span class="tag bad">振替待ち</span>' : e.makeup === 'done' ? '<span class="tag ok">振替済み</span>' : '<span class="tag">キャンセル</span>';
   if (e.makeupOf) st += '<span class="tag ok">振替</span>';
-  // メインの先生の色（生徒練習はグレー）で、行の左の線と、生徒の画面では先生の名前を色付けする
+  // メインの先生の色（生徒練習はグレー、先生練習は決まった色）で、行の左の線と、生徒の画面では先生の名前を色付けする
   const ts = teacherStyle(e);
   return `<button class="li${e.status === 'cancel' ? ' cancel' : ''}${ts ? ' tc' : ''}" data-ev="${e.id}" style="${ts}"><span class="d">${withDate ? md(e.date) + ' ' : ''}${forTeacher && subTime(e, forTeacher) || evTime(e)}</span>` +
     `<span class="x">${forStudent ? `<span class="who">${esc(evWho(e))}</span>` : esc(evTitle(e))}${st}<br><small>${esc(whereText(e))}${forStudent ? '' : '・' + esc(evWho(e))}${e.memo ? '・' + esc(e.memo) : ''}</small></span></button>`;
