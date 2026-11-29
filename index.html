@@ -154,7 +154,6 @@ a.btn{color:inherit;text-decoration:none}
 .calg button{position:relative;height:36px;border:1px solid var(--line);background:var(--panel);border-radius:8px;color:var(--ink);font-variant-numeric:tabular-nums}
 .calg button.past{opacity:.45}
 .calg button.sun,.calg button.hol{color:#c0392b}
-.calg button.cls{background:repeating-linear-gradient(135deg,var(--line2) 0 4px,transparent 4px 8px)}
 .calg button.today{box-shadow:inset 0 0 0 2px var(--accent)}
 .calg button.oth{border:2px dashed var(--accent)}
 .calg button.has::after{content:'';position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ok)}
@@ -463,7 +462,7 @@ function teacherMonth(first, last, tid) {
     let role = '';
     if (TYPES[e.type].teachers === 'mainsub') role = ts[0] === tid ? (others.length ? '伴 ' + others.join('・') : '') : '伴奏（' + tName(ts[0]) + '）';
     else if (others.length && !hideWho(e)) role = others.join('・');
-    const what = e.type === 'absent' ? '不在' : e.type === 'out' ? (e.place || '教室外') : evTitle(e);
+    const what = evTitle(e);
     return `<div class="tmi t-${e.type}${ts[0] !== tid && TYPES[e.type].teachers === 'mainsub' ? ' acc' : ''}" data-ev="${e.id}" style="${teacherStyle(e)}">` +
       `<span class="tm">${e.allDay ? '終日' : subTime(e, tid) || hm(e.start) + '–' + hm(e.start + e.len)}</span><span class="nm">${esc(what)}</span>` +
       (e.rooms && e.rooms.length || isOutside(e) ? `<span class="rm">${esc(whereText(e))}</span>` : '') + (role ? `<span class="rl">${esc(role)}</span>` : '') + `</div>`;
@@ -477,7 +476,7 @@ function teacherMonth(first, last, tid) {
     for (let i = 0; i < 7; i++) {
       const d = addDays(ws, i), out = d < first || d > last;
       // 薄くした前後の月の日は、予定を出さない（印刷して紛らわしくないように）
-      h += `<div class="tmday${out ? ' out' : ''}${d === today() ? ' today' : ''}${i === 0 ? ' sun' : ''}${!out && isRedDay(d) ? ' red' : ''}"><div class="dn" data-act="gotoDay" data-d="${d}">${pd(d).getDate()}${!out && (holidayName(d) || closedName(d)) ? `<small>${esc(holidayName(d) || closedName(d))}</small>` : ''}</div>${out ? '' : mine(d).map(line).join('')}</div>`;
+      h += `<div class="tmday${out ? ' out' : ''}${d === today() ? ' today' : ''}${i === 0 ? ' sun' : ''}${!out && isRedDay(d) ? ' red' : ''}"><div class="dn" data-act="gotoDay" data-d="${d}">${pd(d).getDate()}${!out && holidayName(d) ? `<small>${esc(holidayName(d))}</small>` : ''}</div>${out ? '' : mine(d).map(line).join('')}</div>`;
     }
     h += `</div>`;
   }
@@ -702,7 +701,7 @@ function openEditor(init) {
     sq: '', krow: '', mineOnly: isTeacherLogin(), editing: null, makeupOf: null, seriesId: null,
     // 入れ方：dates＝日にちを選ぶ / weekly＝曜日で決める（1年分など）
     mode: 'dates', wks: [1, 2, 3, 4, 5], untilKind: 'fy', until: '', cont: null, ov: {}, yOpen: null,
-    // 選べる種類：all＝すべて / fixed＝変えない / other＝ほかの予定（先生練習から教室の休みまで）だけ。
+    // 選べる種類：all＝すべて / fixed＝変えない / other＝ほかの予定（先生練習から不在まで）だけ。
     // lockSubject：生徒・グループを変えない（生徒・グループの画面から開いたとき）
     types: 'all', lockSubject: false, ...init,
   };
@@ -726,7 +725,7 @@ const useRows = () => !D.editing && !!TYPES[D.type].rows && !useWeekly();
 const useWeekly = () => !D.editing && !D.makeupOf && !!TYPES[D.type].rows && D.mode === 'weekly';
 
 /* 曜日で決める：始める日（D.date）の曜日で、終わりの日まで毎週。月の第何週に入れるか（D.wks）で月4回・月2回などにする。
-   回ごとに「なし」にしたり、日・時間・部屋をずらしたりできる（D.ov[元の日]）。教室の休みの日は既定で「なし」 */
+   回ごとに「なし」にしたり、日・時間・部屋をずらしたりできる（D.ov[元の日]） */
 const WK_PRESETS = [['毎週', [1, 2, 3, 4, 5]], ['月4回', [1, 2, 3, 4]], ['月2回', [1, 3]], ['月1回', [1]]];
 function untilOf() {
   const d = pd(D.date);
@@ -746,7 +745,7 @@ function weeklyItems() {
     if (o.place != null && isOutside(ev)) ev.place = o.place;
     // 続けてもう1コマ（歌のあとにピアノ、など）。先生と長さは別に決め、部屋は既定で同じ
     const ev2 = D.cont && D.type === 'lesson' ? { ...base, date: ev.date, start: endOf(ev), len: D.cont.len, teachers: [...D.cont.teachers], subs: {}, rooms: D.cont.room ? [D.cont.room] : [...ev.rooms] } : null;
-    out.push({ b, skip: o.skip ?? !!closedName(ev.date), moved: !!(o.date || o.start != null || o.room || o.place != null), ev, ev2, cs: [] });
+    out.push({ b, skip: !!o.skip, moved: !!(o.date || o.start != null || o.room || o.place != null), ev, ev2, cs: [] });
   }
   return out;
 }
@@ -779,7 +778,7 @@ function weeklySettings() {
     }
     h += `</div>`;
   }
-  return h + `<div class="fld"><span class="lab">入れる日（祝日・教室の休みに印。「なし」「ずらす」で直せます）</span>${weeklyList()}</div>`;
+  return h + `<div class="fld"><span class="lab">入れる日（祝日に印。「なし」「ずらす」で直せます）</span>${weeklyList()}</div>`;
 }
 function weeklyList() {
   const { its } = weeklyPlan(), byMon = new Map();
@@ -794,10 +793,10 @@ function weeklyList() {
   return h;
 }
 function weeklyRow(it) {
-  const e = it.ev, hol = holidayName(e.date), cl = closedName(e.date), hc = it.skip ? [] : hard(it.cs);
+  const e = it.ev, hol = holidayName(e.date), hc = it.skip ? [] : hard(it.cs);
   let h = `<div class="yrow${it.skip ? ' skip' : ''}${hc.length ? ' bad' : ''}"><span class="yd${isRedDay(e.date) ? ' red' : ''}">${md(e.date)}</span>` +
     `<span class="yt">${evTime(e)} ${esc(whereText(e))}${it.ev2 ? `・続けて ${hm(it.ev2.start)} ${esc(tOf(it.ev2).length ? evWho(it.ev2) : '先生未定')}` : ''}` +
-    `${hol ? `<span class="tag bad">${esc(hol)}</span>` : ''}${cl ? `<span class="tag">${esc(cl)}</span>` : ''}${it.moved ? '<span class="tag ok">ずらした</span>' : ''}</span>` +
+    `${hol ? `<span class="tag bad">${esc(hol)}</span>` : ''}${it.moved ? '<span class="tag ok">ずらした</span>' : ''}</span>` +
     `<span class="yst">${it.skip ? 'なし' : hc.length ? '✕ ' + esc(conflictWhat(hc)) : '✓'}</span>` +
     `<button class="btn small" data-e="yOpen" data-v="${D.yOpen === it.b ? '' : it.b}">ずらす</button><button class="btn small" data-e="ySkip" data-v="${it.b}">${it.skip ? '戻す' : 'なし'}</button></div>`;
   if (D.yOpen === it.b) {
@@ -842,7 +841,6 @@ function normalizeDraft() {
   D.subs = T.teachers === 'mainsub' ? Object.fromEntries(Object.entries(D.subs || {}).filter(([t]) => D.teachers.slice(1).includes(t))) : {};
   if (T.teachers === 'one') D.teachers = D.teachers.slice(0, 1);
   if (!T.allDay) D.allDay = false;
-  if (T.onlyAllDay) D.allDay = true;
   // 終日の予定では、伴奏・サブの先生も1日すべて入る（時間を指定しない）
   if (D.allDay) D.subs = {};
   if (!T.repeat) D.repeat = 'none';
@@ -955,7 +953,6 @@ function updateCheck() {
   else if (!v) h += `<div class="msg ok">✓ 空いています（${md(cur.ev.date)} ${evTime(cur.ev)}）</div>`;
   if (v) h += `<div class="msg info">${esc(v)}</div>`;
   if (warns.length) h += `<div class="msg warn">この生徒は同じ時間に別の予定があります</div>`;
-  if (D.type !== 'closed' && closedName(cur.ev.date)) h += `<div class="msg warn">${md(cur.ev.date)}は教室の休み（${esc(closedName(cur.ev.date))}）です</div>`;
   let n = p.items.length, blocked = hc.length > 0;
   if (rows) {
     const others = p.items.filter((it, i) => i !== D.cur && hard(it.cs).length);
@@ -984,12 +981,12 @@ function miniCal() {
     <div class="calg">${WD.map(w => `<span>${w}</span>`).join('')}`;
   for (let d = sundayOf(D.calM); d <= last; d = addDays(d, 1)) {
     if (d < D.calM) { h += '<span></span>'; continue; }
-    const hol = holidayName(d), cl = closedName(d);
-    const cls = [d === D.date && 'on', other.has(d) && 'oth', has.has(d) && 'has', d === d0 && 'today', d < d0 && 'past', dow(d) === 0 && 'sun', hol && 'hol', cl && 'cls'].filter(Boolean).join(' ');
-    h += `<button class="${cls}" data-e="pick" data-v="${d}"${hol || cl ? ` title="${esc(hol || cl)}"` : ''}>${pd(d).getDate()}</button>`;
+    const hol = holidayName(d);
+    const cls = [d === D.date && 'on', other.has(d) && 'oth', has.has(d) && 'has', d === d0 && 'today', d < d0 && 'past', dow(d) === 0 && 'sun', hol && 'hol'].filter(Boolean).join(' ');
+    h += `<button class="${cls}" data-e="pick" data-v="${d}"${hol ? ` title="${esc(hol)}"` : ''}>${pd(d).getDate()}</button>`;
   }
   h += `</div>`;
-  h += `<div class="csub" style="margin-top:4px">赤：日曜・祝日　斜線：教室の休み${has.size ? `　●：${who}の予約がある日` : ''}${other.size ? '　点線：ほかの回' : ''}</div>`;
+  h += `<div class="csub" style="margin-top:4px">赤：日曜・祝日${has.size ? `　●：${who}の予約がある日` : ''}${other.size ? '　点線：ほかの回' : ''}</div>`;
   return h + `</div>`;
 }
 function renderEditor(first) {
@@ -998,7 +995,9 @@ function renderEditor(first) {
   let h = `<div class="shead"><h2>${D.editing ? '予定を変更' : D.makeupOf ? '振替を入れる' : '予約を入れる'}</h2><button class="iconbtn" data-e="close" aria-label="閉じる">✕</button></div><div class="sbody">`;
   // subj：生徒の画面から開いたとき。レッスンと生徒練習のどちらかを選ぶ
   const choices = D.types === 'fixed' ? [] : D.types === 'other' ? OTHER_TYPES : D.types === 'subj' ? ['lesson', 'spractice'] : Object.keys(TYPES);
-  if (choices.length) h += `<div class="fld"><div class="opts">${choices.map(k => `<button class="opt${D.type === k ? ' on' : ''}" data-e="type" data-v="${k}">${TYPES[k].label}</button>`).join('')}</div></div>`;
+  // 教室外の種類で、外でする行事（発表会など）を入れてしまわないように
+  const outNote = D.type === 'out' && choices.includes('event') ? `<div class="csub" style="margin-top:6px">教室の行事（発表会など）は、外でするときも「行事」で入れ、部屋で「教室外」を選んでください</div>` : '';
+  if (choices.length) h += `<div class="fld"><div class="opts">${choices.map(k => `<button class="opt${D.type === k ? ' on' : ''}" data-e="type" data-v="${k}">${TYPES[k].label}</button>`).join('')}</div>${outNote}</div>`;
   else h += `<div class="fld"><span class="lab">${esc(T.label)}</span></div>`;
   if (T.student) {
     h += `<div class="fld"><span class="lab">生徒</span>`;
@@ -1013,7 +1012,6 @@ function renderEditor(first) {
   }
   if (T.group) h += groupField();
   if (T.title) h += `<div class="fld"><label>${esc(T.titleLabel || '名前')}</label><input class="inp wide" data-f="title" value="${esc(D.title)}" placeholder="${esc(T.titleHint || T.label)}"></div>`;
-  if (T.place) h += `<div class="fld"><span class="lab">場所・内容</span>${placePicker('例：中央公民館')}</div>`;
   const rows = useRows(), weekly = useWeekly();
   if (!D.editing && !D.makeupOf && T.rows) h += `<div class="fld"><span class="lab">入れ方</span><div class="opts"><button class="opt${weekly ? '' : ' on'}" data-e="mode" data-v="dates">日にちを選ぶ</button><button class="opt${weekly ? ' on' : ''}" data-e="mode" data-v="weekly">曜日で決める（1年分など）</button></div></div>`;
   if (rows) {
@@ -1027,7 +1025,7 @@ function renderEditor(first) {
       (D.rows.length < MAX_ROWS ? `<div class="opts" style="margin-top:6px"><button class="opt" data-e="addRow" data-v="week">＋ 1週後</button>${D.allDay ? '' : '<button class="opt" data-e="addRow" data-v="cont">＋ 同じ日に続けて</button>'}</div>` : '') + `</div>`;
   }
   h += `<div class="fld"><span class="lab">${weekly ? '始める日' : '日にち'}${rows && D.rows.length > 1 ? `（${D.cur + 1}回目）` : ''}　<b style="color:var(--ink);font-size:14px">${md(D.date)}${weekly ? `から 毎週${WD[dow(D.date)]}曜` : ''}</b></span>${(needForDraft(sundayOf(D.calM), addDays(sundayOf(D.calM), 41)), miniCal())}</div>`;
-  if (T.allDay && !T.onlyAllDay) h += `<div class="fld"><label><input type="checkbox" data-f="allDay"${D.allDay ? ' checked' : ''}> 終日（9:00〜21:00）</label></div>`;
+  if (T.allDay) h += `<div class="fld"><label><input type="checkbox" data-f="allDay"${D.allDay ? ' checked' : ''}> 終日（9:00〜21:00）</label></div>`;
   if (!D.allDay) {
     const fits = l => D.start + Math.ceil(l / SLOT) * SLOT <= DAY_END;
     // 時刻はマス目から1回で選ぶ。部屋・先生がぶつかる時刻は薄く、21:00を超える時刻は押せない
@@ -1053,8 +1051,9 @@ function renderEditor(first) {
     }).join('')}${multi || T.allRooms ? `<button class="opt${allOn ? ' on' : ''}${!allOn && !multi && allRoomsBusy() ? ' busy' : ''}" data-e="allRooms">全部屋</button>` : ''}` +
       `${T.outside ? `<button class="opt${D.rooms.length ? '' : ' on'}" data-e="room" data-v="">教室外</button>` : ''}</div></div>`;
     if (anyOutside()) h += `<div class="fld"><span class="lab">教室外の場所${D.rows && useRows() && D.rows.length > 1 ? '（教室外の回はすべてこの場所）' : ''}</span>` +
-      placePicker('ほかの場所は書いてください（例：中央公民館）') + `</div>`;
+      placePicker(PLACE_HINT) + `</div>`;
   }
+  if (T.place) h += `<div class="fld"><span class="lab">場所</span>${placePicker(PLACE_HINT)}</div>`;
   if (T.teachers === 'mainsub') {
     h += `<div class="fld"><span class="lab">メインの先生</span><div class="opts">${activeTeachers().map(t => teacherOpt(t, D.teachers[0] === t.id, 'main')).join('')}</div></div>`;
     // 録音は、先生のあとに先生ではない伴奏の人（録音の伴奏シート）を並べる。シートから消した人も、選んである予定ではボタンを出す（外せるように）
@@ -1077,6 +1076,7 @@ function renderEditor(first) {
   updateCheck();
 }
 // 教室外の場所：場所シートの候補のボタンと、候補にない場所を書く欄
+const PLACE_HINT = '候補にない場所はここに書く（例：中央公民館）';
 function placePicker(hint) {
   return (PLACES.length ? `<div class="opts" style="margin-bottom:6px">${PLACES.map(p => `<button class="opt${D.place === p ? ' on' : ''}" data-e="place" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : '') +
     `<input class="inp wide" data-f="place" value="${esc(D.place)}" placeholder="${esc(hint)}">`;

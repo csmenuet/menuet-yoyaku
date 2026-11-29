@@ -244,9 +244,9 @@ setInterval(() => {
   if ((offset || mode !== 'month') && Date.now() - lastKey > IDLE_MS) { mode = 'month'; offset = 0; return goView(); }
   if (loaded && loaded.id !== view().id && !loading) refresh(); else render();
 }, 60000);
-// 予定は教室の時間（8:00〜21:30）は2分ごと、それ以外と教室の休みの日は30分ごとに取り直す（だれも見ていない時間に呼ばないように）
+// 予定は教室の時間（8:00〜21:30）は2分ごと、それ以外は30分ごとに取り直す（だれも見ていない時間に呼ばないように）
 let lastFetch = 0;
-const openNow = () => { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(); return m >= DAY_START - 60 && m < DAY_END + 30 && !closedName(today()); };
+const openNow = () => { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(); return m >= DAY_START - 60 && m < DAY_END + 30; };
 setInterval(() => { if (Date.now() - lastFetch >= (openNow() ? 2 : 30) * 60 * 1000 - 5000) refresh(); }, 60000);
 // テンキー：1＝今日の日、2＝今週の週、3＝今月の月、4・6（←→）＝前・次の日・週・月、Enter＝今月の月。
 // テンキーは NumLock のオン・オフで届く文字が変わる（オフだと 2 が ↓、4 が ← など）ので、数字は押したキーの位置（ev.code）で見る

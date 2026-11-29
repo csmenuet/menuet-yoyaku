@@ -77,10 +77,9 @@ const TYPES = {
   clean:    { label: '掃除',     rooms: 'multi', teachers: 'none', title: true, repeat: true },
   // 行事は音楽ホールなど教室の外でもよくやるので、部屋を選ばなければ教室外（場所を書ける）
   event:    { label: '行事',     rooms: 'opt',   teachers: 'multi', title: true, allDay: true, outside: true },
-  out:      { label: '教室外',   rooms: 'none',  teachers: 'multi', place: true, repeat: true },
+  // 教室外の仕事（公民館など）。内容は一番上に書き、場所は部屋の代わりの位置で選ぶ（場所の欄に内容を書かれないように）
+  out:      { label: '教室外',   rooms: 'none',  teachers: 'multi', place: true, repeat: true, title: true, titleLabel: '内容（任意）', titleHint: '例：出張レッスン・研修' },
   absent:   { label: '不在',     rooms: 'none',  teachers: 'one', allDay: true, repeat: true },
-  // 教室の休み（年末年始・お盆など）。祝日と同じくカレンダーに出し、曜日で入れるときは既定で外す
-  closed:   { label: '教室の休み', rooms: 'none', teachers: 'none', title: true, allDay: true, onlyAllDay: true, repeat: true },
 };
 
 /* ===== 小道具 ===== */
@@ -163,10 +162,8 @@ function conflictsOf(ev, ignore, map) {
   return out;
 }
 const hard = cs => cs.filter(c => !c.warn);
-// その日の「教室の休み」の名前（なければ空）
-const closedName = d => { const e = (byDate.get(d) || []).find(x => x.type === 'closed' && x.status !== 'cancel'); return e ? e.title || '教室の休み' : ''; };
-// 祝日か教室の休みなら、日付を赤くする
-const isRedDay = d => dow(d) === 0 || !!holidayName(d) || !!closedName(d);
+// 日曜か祝日なら、日付を赤くする
+const isRedDay = d => dow(d) === 0 || !!holidayName(d);
 
 /* ===== 予定 ===== */
 // S.events：読み込んだ予定。byDate：日付ごとの一覧（ぶつかりの判定と表示に使う）
@@ -195,7 +192,7 @@ function evTitle(e) {
   if (e.type === 'group') return gName(e) + (e.title ? ' ' + e.title : '');
   if (e.type === 'trial') return e.title ? `体験 ${e.title}` : '体験';
   if (e.type === 'spractice') return sName(e.studentId) || '（生徒未定）';
-  if (e.type === 'out') return e.place || '教室外';
+  if (e.type === 'out') return [e.title, e.place].filter(Boolean).join(' ') || '教室外';
   if (e.type === 'absent') return '不在';
   return e.title || TYPES[e.type].label;
 }
@@ -235,7 +232,7 @@ function shortTitle(e) {
 // 上の帯（終日の予定・部屋のない予定）に出す文字。名前（グループ名・行事名・場所など）→ 時間 → 担当の先生の順に並べる
 // 教室外のグループは、帯にあることで教室外とわかるので「教室外」とは書かず、場所だけ添える（ほかの情報を多く出すため）
 function bandParts(e) {
-  const title = e.type === 'absent' ? '不在' : e.type === 'out' ? e.place || '教室外' : evTitle(e) + (isOutside(e) && e.place ? ' ' + e.place : '');
+  const title = e.type === 'absent' ? '不在' : evTitle(e) + (isOutside(e) && e.place ? ' ' + e.place : '');
   return { title, time: e.allDay ? '終日' : `${hm(e.start)}–${hm(e.start + e.len)}`, who: hideWho(e) ? '' : tOf(e).map(tName).join('・') };
 }
 const bandText = e => { const p = bandParts(e); return [p.title, p.time, p.who].filter(Boolean).join(' '); };

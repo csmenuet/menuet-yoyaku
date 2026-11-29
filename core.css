@@ -3,8 +3,8 @@
    ボタンなど白い文字を載せる色（--accent）は、読みやすさのためにホームページのオレンジ（--brand-orange）より濃くしている。
    予定の色：色が付くのは生徒の入る先生の予定（レッスン・グループ・体験）だけ。先生練習は生徒の予定ではないので、目立たない決まった生成り色。それ以外の種類は先生の色と見分けられるよう、
    白・グレー・黒にして、塗り方で分ける（行事＝白に点線の枠、録音＝白に黒い枠、掃除＝薄いグレーに斜線、生徒練習＝グレー、
-   教室外＝薄いグレー、不在＝薄いグレーに斜線、教室の休み・祝日＝白に黒い枠）。-b は枠の色。
-   生徒の予定をいちばん目立たせるため、教室や先生の都合の予定（行事・録音・掃除・教室の休み）は、線も文字も薄いグレーにする */
+   教室外＝薄いグレー、不在＝薄いグレーに斜線、祝日＝白に黒い枠）。-b は枠の色。
+   生徒の予定をいちばん目立たせるため、教室や先生の都合の予定（行事・録音・掃除）は、線も文字も薄いグレーにする */
 :root{
   --brand-orange:#e48740; --brand-green:#8dc131; --brand-red:#cd332b;
   --brand-font:"Hiragino Maru Gothic ProN","Zen Maru Gothic","BIZ UDPGothic",sans-serif;
@@ -15,7 +15,7 @@
   --ev-record:#ffffff; --ev-record-f:#666; --ev-record-b:#a0a0a0; --ev-clean:#e6e6e6; --ev-clean-f:#666;
   --ev-spr:#d9d9d9; --ev-spr-f:#555; --ev-prac:#eee6d4; --ev-prac-f:#6b5a43; --ev-prac-b:#b8a684;
   --ev-event:#ffffff; --ev-event-f:#666; --ev-event-b:#a0a0a0; --ev-out:#ececec; --ev-out-f:#333; --ev-absent:#e8e8e8; --ev-absent-f:#4a4a4a;
-  --ev-closed:#ffffff; --ev-closed-f:#666; --ev-closed-b:#a0a0a0;
+  --ev-hol:#ffffff; --ev-hol-f:#666; --ev-hol-b:#a0a0a0;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -71,7 +71,7 @@
 .chip{border:1px solid transparent;border-radius:999px;padding:3px 10px;white-space:nowrap;font-size:12px;background:var(--line2)}
 .chip.t-absent{background:var(--ev-absent) repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.07) 6px 12px);color:var(--ev-absent-f)}
 .chip.t-out{background:var(--ev-out);color:var(--ev-out-f)}
-.chip.hol,.chip.t-closed{background:var(--ev-closed);color:var(--ev-closed-f);border-color:var(--ev-closed-b)}
+.chip.hol{background:var(--ev-hol);color:var(--ev-hol-f);border-color:var(--ev-hol-b)}
 .chip.t-event{background:var(--ev-event);color:var(--ev-event-f);border:1px dashed var(--ev-event-b)}
 .chip.t-record{background:var(--ev-record);color:var(--ev-record-f);border-color:var(--ev-record-b)}
 .chip.t-clean{background:var(--ev-clean);color:var(--ev-clean-f)}
