@@ -75,7 +75,8 @@ const TYPES = {
   spractice: { label: '生徒練習', rooms: 'one',  teachers: 'none', student: true, rows: true },
   record:   { label: '録音',     rooms: 'multi', teachers: 'mainsub', title: true, accomp: true },
   clean:    { label: '掃除',     rooms: 'multi', teachers: 'none', title: true, repeat: true },
-  event:    { label: '行事',     rooms: 'opt',   teachers: 'multi', title: true, allDay: true },
+  // 行事は音楽ホールなど教室の外でもよくやるので、部屋を選ばなければ教室外（場所を書ける）
+  event:    { label: '行事',     rooms: 'opt',   teachers: 'multi', title: true, allDay: true, outside: true },
   out:      { label: '教室外',   rooms: 'none',  teachers: 'multi', place: true, repeat: true },
   absent:   { label: '不在',     rooms: 'none',  teachers: 'one', allDay: true, repeat: true },
   // 教室の休み（年末年始・お盆など）。祝日と同じくカレンダーに出し、曜日で入れるときは既定で外す
@@ -125,7 +126,7 @@ function holidaysOf(y) {
 }
 const holidayName = d => holidaysOf(+d.slice(0, 4)).get(d) || '';
 const roomsText = rs => !rs || !rs.length ? '部屋なし' : rs.length === ROOMS.length ? '全部屋' : rs.map(rName).join('・');
-// 教室外のグループなど：部屋を選べる種類で、部屋の代わりに「教室外」を選んだ予定
+// 教室外のグループ・行事：部屋を選べる種類で、部屋の代わりに「教室外」を選んだ予定
 const isOutside = e => !!TYPES[e.type].outside && !(e.rooms && e.rooms.length);
 // 部屋の欄に出す文字。教室外なら場所を添える
 const whereText = e => isOutside(e) ? '教室外' + (e.place ? '（' + e.place + '）' : '') : roomsText(e.rooms);

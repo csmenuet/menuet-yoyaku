@@ -1804,7 +1804,8 @@ function sheetAction(e, v, el) {
     case 'len': D.len = +v; normalizeDraft(); break;
     case 'room':
       if (TYPES[D.type].rooms === 'one') D.rooms = v ? [v] : [];
-      else D.rooms = D.rooms.includes(v) ? D.rooms.filter(r => r !== v) : [...D.rooms, v].sort();
+      // 複数選べる種類（行事）で教室外を押したときは、部屋を全部外す
+      else D.rooms = !v ? [] : D.rooms.includes(v) ? D.rooms.filter(r => r !== v) : [...D.rooms, v].sort();
       break;
     // 1部屋の種類（グループ）では、全部屋はもう一度押しても外さない（ほかの部屋か教室外を押して変える）
     case 'allRooms': D.rooms = isAll(D.rooms) && TYPES[D.type].rooms !== 'one' ? [] : ROOMS.map(r => r.id); break;
