@@ -277,7 +277,7 @@ function monthDay(d, R, out, fold, noLine) {
   const list = (byDate.get(d) || []).filter(e => e.status !== 'cancel');
   const ex = list.filter(e => e.allDay || !(e.rooms && e.rooms.length)).sort((a, b) => a.start - b.start).map(bandText);
   if (holidayName(d)) ex.unshift(holidayName(d));
-  let h = `<div class="mday${noLine ? ' nl' : ''}${out ? ' out' : ''}${d === today() ? ' today' : ''}${dow(d) === 0 ? ' sun' : ''}${isRedDay(d) ? ' red' : ''}" style="grid-template-columns:repeat(${C},minmax(0,1fr));grid-template-rows:var(--mhd) repeat(${NS},var(--mrow))">`;
+  let h = `<div data-mday="${d}|${fold ? 1 : 0}" class="mday${noLine ? ' nl' : ''}${out ? ' out' : ''}${d === today() ? ' today' : ''}${dow(d) === 0 ? ' sun' : ''}${isRedDay(d) ? ' red' : ''}" style="grid-template-columns:repeat(${C},minmax(0,1fr));grid-template-rows:var(--mhd) repeat(${NS},var(--mrow))">`;
   h += `<div class="mhd" style="grid-column:1/-1" data-act="gotoDay" data-d="${d}" title="${esc(ex.join(' / '))}"><b>${out ? pd(d).getMonth() + 1 + '/' : ''}${pd(d).getDate()}</b>${WD[dow(d)]}<span class="ex">${esc(ex.join(' / '))}</span></div>`;
   h += `<div class="mbody" style="grid-column:1/-1;grid-row:2/-1;background-size:calc(100% / ${C}) 100%,100% calc(var(--mrow) * 2)"></div>`;
   if (fold) h += `<div class="mhalf" style="grid-column:${R + 1}/-1;grid-row:2/-1"></div>`;

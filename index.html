@@ -1610,6 +1610,17 @@ document.addEventListener('click', ev => {
     const [d, st, room] = cell.dataset.cell.split('|');
     return openEditor({ date: d, start: +st, rooms: [room], roomFixed: true, teachers: UI.hl ? [UI.hl] : isTeacherLogin() ? [UI.login] : [] });
   }
+  // 月：マスを置かず、押した位置から時刻と部屋を割り出す（日付の見出しは日へ移るので除く）
+  const mdy = !t.closest('.mhd') && t.closest('[data-mday]');
+  if (mdy && !canEdit()) return;
+  if (mdy) {
+    const [d, fold] = mdy.dataset.mday.split('|'), R = ROOMS.length, NS = +fold ? NSLOT / 2 : NSLOT;
+    const r = mdy.querySelector('.mbody').getBoundingClientRect();
+    const c = Math.floor((ev.clientX - r.left) / r.width * (+fold ? 2 * R : R)), s = Math.floor((ev.clientY - r.top) / r.height * NS);
+    if (c < 0 || s < 0 || s >= NS || c >= (+fold ? 2 * R : R)) return;
+    const start = DAY_START + (c >= R ? NS * SLOT : 0) + s * SLOT;
+    return openEditor({ date: d, start, rooms: [ROOMS[c % R].id], roomFixed: true, teachers: isTeacherLogin() ? [UI.login] : [] });
+  }
   const wc = t.closest('[data-wcell]');
   if (wc && !canEdit()) return;
   if (wc) {
