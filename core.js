@@ -423,3 +423,22 @@ function weekAllGrid(ws, days) {
   });
   return h + '</div></div>';
 }
+
+/* ===== エラーコード（遠隔で原因を調べるため。番号の意味は DESIGN.md §11「エラーコード」） ===== */
+// API に届かなかったとき、どこで止まったかを調べる：1＝端末がオフライン、2＝教室の回線（画面のファイルも取れない）、3＝Google だけに届かない。
+// 回線が悪いと取りに行ったまま待たされるので、5秒で切り上げる（エラーを出すのが遅れないように）
+async function netErrNo() {
+  if (navigator.onLine === false) return 1;
+  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 5000);
+  try { await fetch('config.js?t=' + Date.now(), { cache: 'no-store', signal: ac.signal }); return 3; } catch (e) { return 2; } finally { clearTimeout(timer); }
+}
+const NET_ERR_TEXT = {
+  1: '端末がネットにつながっていません。Wi-Fi や電波を確かめてください',
+  2: '通信できませんでした。電波や教室の Wi-Fi を確かめて、もう一度試してください',
+  3: 'Google につながりません。Google が止まっているかもしれません。少し待ってからもう一度試してください',
+};
+// 画面に出す「エラーコード Y3・12/13 14:05・予定の追加・受付 1213-1405-K7」。page：Y＝予約の画面、K＝掲示
+function errTag(page, no, ref, what) {
+  const d = new Date();
+  return [`エラーコード ${page}${no}`, `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${pad(d.getMinutes())}`, what, ref && '受付 ' + ref].filter(Boolean).join('・');
+}

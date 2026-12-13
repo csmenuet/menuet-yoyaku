@@ -142,9 +142,11 @@ async function refresh() {
   lastFetch = Date.now();
   const my = ++seq;
   try {
-    const res = await fetch(`${CFG.apiUrl}?key=${encodeURIComponent(BKEY)}&from=${v.from}&to=${v.to}`, { cache: 'no-store' });
-    const j = await res.json();
-    if (!j.ok) throw new Error(j.error);
+    let res, j;
+    try { res = await fetch(`${CFG.apiUrl}?key=${encodeURIComponent(BKEY)}&from=${v.from}&to=${v.to}`, { cache: 'no-store' }); }
+    catch (e) { throw Object.assign(new Error(''), { no: await netErrNo() }); }
+    try { j = await res.json(); } catch (e) { throw Object.assign(new Error(''), { no: '5-' + res.status }); }
+    if (!j.ok) throw Object.assign(new Error(j.error), { no: j.no, ref: j.ref, code: j.code });
     remember(v, j);
     if (my !== seq) return;
     show(v, j);
@@ -152,7 +154,9 @@ async function refresh() {
   } catch (e) {
     if (my !== seq) return;
     // 読めなかったときは、前に読めた予定をそのまま出しておく
-    problem = /合言葉/.test(e.message) ? e.message : '予定を読み込めません';
+    // コードは教室の外の障害のときだけ。上の帯は1行なので、予定を出しているときはコードだけを短く出す
+    problem = e.code === 'forbidden' ? e.message : !e.no ? '予定を読み込めません'
+      : loaded ? `予定を読み込めません（コード K${e.no}${e.ref ? '・受付 ' + e.ref : ''}）` : `予定を読み込めません（${errTag('K', e.no, e.ref)}）`;
   }
   loading = null;
   render();
