@@ -270,20 +270,29 @@ document.addEventListener('keydown', ev => {
   lastKey = Date.now();
   goView();
 });
-// ページ自体の更新：10分ごとに、このページと共通部分のファイルが変わっていないか確かめ、変わっていたら読み直す
+// ページ自体の更新：10分ごとに、このページと共通部分のファイルが変わっていないか確かめ、変わっていたら読み直す。
+// どれかのファイルが読めないとき（GitHub が止まっているときなど）は、比べずに飛ばす（読み直すと掲示が消えるため）
 const SELF = ['board.html', 'core.js', 'core.css', 'config.js'];
 let selfSig = null;
 async function pageSig() {
-  const texts = await Promise.all(SELF.map(f => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '')));
+  const texts = await Promise.all(SELF.map(async f => {
+    const r = await fetch(f + '?t=' + Date.now(), { cache: 'no-store' });
+    const t = r.ok ? await r.text() : '';
+    if (!t) throw new Error(f + ' を読めません（' + r.status + '）');
+    return t;
+  }));
   return texts.map(t => t.length + ':' + t.slice(-200)).join('|');
 }
 setInterval(async () => {
   try { const sig = await pageSig(); if (selfSig && sig !== selfSig) location.reload(); selfSig = sig; } catch (e) { }
 }, 10 * 60 * 1000);
 pageSig().then(sig => { selfSig = sig; }).catch(() => { });
-// 念のため、毎日夜中（3時台）に1回ページ全体を読み直す
+// 念のため、毎日夜中（3時台）に1回ページ全体を読み直す。画面のファイルが読めないときは読み直さず、5分後にまた確かめる
 const bootDay = today();
-setInterval(() => { if (today() !== bootDay && new Date().getHours() >= 3) location.reload(); }, 5 * 60 * 1000);
+setInterval(async () => {
+  if (today() === bootDay || new Date().getHours() < 3) return;
+  try { await pageSig(); location.reload(); } catch (e) { }
+}, 5 * 60 * 1000);
 
 render();   // 最初の読み込みが終わるまで「読み込んでいます」を出す
 refresh();
